@@ -3,6 +3,19 @@ from . import config
 from .data import Detection
 
 
+def _map_class_names(names):
+    aliases = {}
+    for i, code in enumerate(config.CLASSES):
+        aliases[code.lower()] = i
+        aliases[config.NAMES[code].lower()] = i
+        aliases[config.NAMES[code].lower().replace(" ", "_")] = i
+    return {
+        i: aliases[name.strip().lower().replace("_", " ")]
+        for i, name in names.items()
+        if name.strip().lower().replace("_", " ") in aliases
+    }
+
+
 class YoloDetector:
     name = "yolo"
 
@@ -13,10 +26,10 @@ class YoloDetector:
         self.imgsz = imgsz
         self.device = device or config.best_device()
         names = self.model.names  # {idx: name}
-        # map the model's class order onto config.CLASSES
-        self.map = {i: config.CLASSES.index(n) for i, n in names.items() if n in config.CLASSES}
+        self.map = _map_class_names(names)
         if not self.map:
-            raise ValueError(f"{weights} has classes {names}, expected {config.CLASSES}. "
+            expected = config.CLASSES + list(config.NAMES.values())
+            raise ValueError(f"{weights} has classes {names}, expected one of {expected}. "
                              "Train it with scripts/train_yolo.py")
 
     def predict(self, bgr, conf=0.05):
